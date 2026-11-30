@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "d2c-analytics"
+version = "0.1.0"
+description = "Profit and reconciliation checks for in-house D2C marketing teams, from CSV exports"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+d2c-analytics = "d2c_analytics.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
