@@ -103,6 +103,7 @@ def monthly_economics(orders: list[dict], costs: list[dict], window: int = 1) ->
     media, other = defaultdict(float), defaultdict(float)
     for c in costs:
         (media if c["category"] == "media" else other)[c["month"]] += c["amount"]
+    cost_months = {c["month"] for c in costs}
     months = sorted(set(rev) | set(media) | set(other))
     rows = []
     for m in months:
@@ -114,8 +115,9 @@ def monthly_economics(orders: list[dict], costs: list[dict], window: int = 1) ->
         gm = gp[m] / rev[m] if rev.get(m) else None
         rows.append(MonthRow(
             month=m, new_customers=new_by_month.get(m, 0), media=media.get(m, 0.0), other_costs=other.get(m, 0.0),
-            platform_cac=media_w / new_w if new_w else None,
-            loaded_cac=(media_w + other_w) / new_w if new_w else None,
+            # No cost rows for the month means unknown cost, not zero cost: never report a CAC of 0.
+            platform_cac=media_w / new_w if new_w and m in cost_months else None,
+            loaded_cac=(media_w + other_w) / new_w if new_w and m in cost_months else None,
             revenue=rev.get(m, 0.0), gross_profit=gp.get(m, 0.0), gross_margin=gm,
             break_even_roas=(1 / gm) if gm and gm > 0 else None,
             first_order_gp_per_new_customer=first_gp[m] / new_by_month[m] if new_by_month.get(m) else None,

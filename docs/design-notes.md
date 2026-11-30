@@ -20,5 +20,5 @@
 
 - Never run on a real company's exports.
 - No handling of multi-currency, partial refunds as separate lines, or orders split across shipments.
-- Cost matching by calendar month.
+- Cost matching by calendar month. A month with no cost rows has no CAC (unknown, not zero); an earlier version reported 0, which was a bug.
 - Installation was verified with `pip install .` into a clean virtual environment (the `d2c-analytics` command, JSON output and error exit code all worked). `pip install --target` failed in the development container because of a Debian setuptools quirk, which is an environment issue, not a package one. Windows and macOS were not tested.

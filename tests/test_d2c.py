@@ -92,6 +92,13 @@ class EconomicsTests(unittest.TestCase):
         self.assertEqual(jan.loaded_cac, 750.0)
         self.assertEqual(rows["2026-02"].new_customers, 1)           # C only; the cancelled order D is not a customer
 
+    def test_month_without_cost_rows_has_no_cac(self):
+        orders = self.orders + [order("7", "E", "2026-04-02"), order("8", "F", "2026-04-09")]   # two new customers in April
+        rows = {r.month: r for r in E.monthly_economics(orders, self.costs)}
+        self.assertEqual(rows["2026-04"].new_customers, 2)
+        self.assertIsNone(rows["2026-04"].loaded_cac)
+        self.assertIsNone(rows["2026-04"].platform_cac)
+
     def test_cancelled_orders_excluded_from_revenue(self):
         rows = {r.month: r for r in E.monthly_economics(self.orders, self.costs)}
         self.assertEqual(rows["2026-02"].revenue, 2000)
@@ -233,9 +240,11 @@ class CliTests(unittest.TestCase):
         months = payload["months"]
         self.assertEqual(len(months), 12)                      # repeat orders continue after the last acquisition month
         self.assertTrue(all(m["new_customers"] > 0 for m in months[:6]))
-        # CAC is undefined exactly when there are no new customers (late "new" customers are people whose
-        # earlier orders were cancelled: acquisition is the first DELIVERED order)
-        self.assertTrue(all((m["new_customers"] == 0) == (m["loaded_cac"] is None) for m in months))
+        # CAC is undefined when there are no new customers or no cost rows for the month; it is never reported as 0
+        # (late "new" customers are people whose earlier orders were cancelled: acquisition is the first DELIVERED order)
+        self.assertTrue(all(m["loaded_cac"] is None or m["loaded_cac"] > 0 for m in months))
+        self.assertTrue(all(m["loaded_cac"] is not None for m in months[:6]))
+        self.assertTrue(all(m["loaded_cac"] is None for m in months[6:]))
 
     def test_reconcile_runs_and_identity_reported(self):
         code, out, _ = self.run_cli("reconcile", "--analytics", str(self.d / "analytics.csv"), "--ledger", str(self.d / "ledger.csv"))
