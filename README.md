@@ -7,11 +7,11 @@ Profit and reconciliation checks for in-house D2C marketing teams, from CSV expo
 
 It runs locally on files you give it. It makes no network calls and sends nothing anywhere.
 
-> **Status: version 0.1, early.** It has been tested on seeded, invented data only (24 automated tests, including one that checks the reconciliation against totals the data generator computed independently). It has not been run on a real business's exports. Treat the first real run as a test of the tool as much as of the business.
+> **Status: version 0.1, early.** It has been tested on seeded, invented data only. The engine (validation, unit economics, reconciliation, rendering) now lives in the shared package [analytics-core](https://github.com/Yashyadav1997/analytics-core), whose 30 tests include one that checks the reconciliation against totals the data generator computed independently; this repository's 4 tests cover the command line. It has not been run on a real business's exports. Treat the first real run as a test of the tool as much as of the business.
 
 ## Try it
 
-Python 3.10 or later, no dependencies.
+Python 3.10 or later. The only dependency is `analytics-core`, which `pip install .` fetches from its git repository (while that repository is private, git needs credentials with access to it).
 
 ```bash
 pip install .                     # or run in place: PYTHONPATH=src python -m d2c_analytics ...
@@ -89,12 +89,12 @@ All CSV with a header row. Extra columns are ignored. Bad rows are reported with
 
 ## Provenance
 
-The formulas and checks descend from a course repository ([Marketing-Analytics](https://github.com/Yashyadav1997/Marketing-Analytics)): Module 1 (unit economics), Module 3 (tracking audit and ledger reconciliation) and Module 7 (cohort handling and censoring). This repository does not depend on it. That code ran on simulated data; this tool is the first step to applying it to real files.
+The formulas and checks descend from a course repository ([Marketing-Analytics](https://github.com/Yashyadav1997/Marketing-Analytics)): Module 1 (unit economics), Module 3 (tracking audit and ledger reconciliation) and Module 7 (cohort handling and censoring). The engine code is shared with two sibling tools (`agency-analytics`, `consultant-analytics`) through `analytics-core`. That code ran on simulated data; this tool is the first step to applying it to real files.
 
 ## Development
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests
+PYTHONPATH=src:../analytics-core/src python -m unittest discover -s tests
 ```
 
 No licence has been chosen yet; until one is added, all rights are reserved.

@@ -7,11 +7,11 @@ import sys
 from datetime import date
 
 from . import __version__
-from .demo import generate
-from .economics import (COST_CATEGORIES, cohort_curves, monthly_economics, month_of, pooled_payback, validate_orders)
-from .reconcile import load_analytics, load_ledger, reconcile
-from .report import dump_json, render_economics, render_reconciliation
-from .schema import DataError, parse_date, parse_money, parse_month, read_table, require_unique
+from analytics_core.demo import generate
+from analytics_core.economics import COST_CATEGORIES, cohort_curves, monthly_economics, pooled_payback, validate_orders
+from analytics_core.reconcile import load_analytics, load_ledger, reconcile
+from analytics_core.render import dump_json, render_economics, render_reconciliation
+from analytics_core.schema import DataError, parse_date, parse_money, parse_month, read_table, require_unique
 
 
 def load_orders(path):

@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Profit and reconciliation checks for in-house D2C marketing teams, from CSV exports"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["analytics-core @ git+https://github.com/Yashyadav1997/analytics-core.git@0b0edcd4474412d2a2a4c44d8b92e66c35c8f1ba"]
 
 [project.scripts]
 d2c-analytics = "d2c_analytics.cli:main"
