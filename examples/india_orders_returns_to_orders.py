@@ -5,9 +5,11 @@ india_ecommerce_orders_returns.csv (56 columns, one row per ITEM).
 How rows become orders
   * Items are grouped by order_id. Order-level fields (order_value, coupon_discount,
     order_status, customer_id, order_datetime) are read once per order.
-  * Gross value: the script tests, on orders that used a coupon, whether order_value equals
-    sum(item_total) or sum(item_total) - coupon_discount, prints the result, and picks the
-    matching rule. If it cannot tell, order_value is taken as net and discount is 0.
+  * Gross value: on orders that used a coupon, the script tests (a) whether order_value equals
+    sum(item_total) or sum(item_total) - coupon, and (b) whether amount_paid equals
+    order_value + fees or order_value - coupon + fees. It prints both tests and picks the
+    matching rule. If amount_paid shows the coupon is deducted there but not in order_value,
+    gross = order_value and discount = coupon. If it cannot tell, discount is 0 and it says so.
   * Refunds: refund_amount is netted off delivered orders (partial returns). An order whose
     items are all is_returned becomes status "returned".
   * Status words are matched loosely (cancel/rto/refus -> cancelled; return -> returned;
@@ -70,6 +72,7 @@ def main(argv=None):
             if o is None:
                 o = orders[r["order_id"]] = dict(cust=r["customer_id"].strip(), dt=r["order_datetime"][:19],
                     ov=f(r["order_value"]), coupon=f(r["coupon_discount"]), st=r["order_status"],
+                    paid=f(r.get("amount_paid")), fees=f(r.get("shipping_fee")) + f(r.get("cod_fee")),
                     sig=(r.get("signup_date") or "")[:10] if has_signup else "", items=0, ret=0, it=0.0, refund=0.0)
             o["items"] += 1
             o["it"] += f(r["item_total"])
@@ -77,18 +80,25 @@ def main(argv=None):
             if r["is_returned"].strip().lower() in ("true", "1", "1.0"):
                 o["ret"] += 1
 
-    # which gross rule matches the file?
-    ca = cb = 0
+    # which gross rule matches the file? Two tests on orders that used a coupon.
+    ca = cb = ma = mb = 0
     for o in orders.values():
         if o["coupon"] > 0:
             ca += abs(o["ov"] - o["it"]) < 1
             cb += abs(o["ov"] - (o["it"] - o["coupon"])) < 1
+            ma += abs(o["paid"] - (o["ov"] + o["fees"])) < 1.5            # coupon NOT deducted from amount_paid
+            mb += abs(o["paid"] - (o["ov"] - o["coupon"] + o["fees"])) < 1.5  # coupon deducted from amount_paid
     n_cp = sum(1 for o in orders.values() if o["coupon"] > 0)
     if n_cp and cb > ca:
         rule = "gross = sum(item_total), discount = coupon_discount"
-    else:
+    elif n_cp and mb > ma:
+        rule = "gross = order_value (before coupon), discount = coupon_discount"
+    elif n_cp and ma > mb:
         rule = "gross = order_value (taken as net of coupon), discount = 0"
-    print(f"Coupon orders: {n_cp}. order_value == sum(item_total) in {ca}; == sum(item_total) - coupon in {cb}. Rule used: {rule}")
+    else:
+        rule = "gross = order_value, discount = 0 (could not tell whether the coupon is already deducted)"
+    print(f"Coupon orders: {n_cp}. order_value == sum(item_total): {ca}; == sum(item_total) - coupon: {cb}. "
+          f"amount_paid == order_value + fees: {ma}; == order_value - coupon + fees: {mb}. Rule used: {rule}")
 
     seen, skipped, rows = Counter(), Counter(), []
     pre = 0
@@ -110,6 +120,8 @@ def main(argv=None):
             pre += 1
         if rule.startswith("gross = sum"):
             gross, disc = o["it"], o["coupon"]
+        elif "before coupon" in rule:
+            gross, disc = o["ov"], o["coupon"]
         else:
             gross, disc = o["ov"], 0.0
         if st == "delivered" and o["items"] and o["ret"] == o["items"]:
