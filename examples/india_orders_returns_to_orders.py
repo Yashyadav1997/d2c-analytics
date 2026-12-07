@@ -154,7 +154,7 @@ def main(argv=None):
         print(f"  skipped {v}: {k}")
     if pre:
         print(f"  WARNING: {pre} orders belong to customers who signed up before 2024; they can look 'new' in the first months. Use --signup-from 2024-01-01 to drop them.")
-    print(f"  ASSUMED: cogs = {a.cogs_pct:.0%} of net order value (no cost data in the file). Rule for gross/discount: {rule}.")
+    print(f"  ASSUMED: cogs = {a.cogs_pct:.0%} of gross order value, i.e. before any coupon (no cost data in the file). Rule for gross/discount: {rule}.")
     if a.monthly_media > 0:
         avg_new = len(custs) / max(len(months), 1)
         print(f"  ASSUMED flat media budget {a.monthly_media:,.0f}/month. Roughly {avg_new:,.0f} new customers/month on average, "
