@@ -69,6 +69,10 @@ def main(argv=None):
     ap.add_argument("--from-year", type=int)
     ap.add_argument("--to-year", type=int)
     ap.add_argument("--max-rows", type=int)
+    ap.add_argument("--inspect", action="store_true",
+                    help="print each column with an example value and distinct count (first 200k rows), then stop")
+    ap.add_argument("--allow-few-customers", action="store_true",
+                    help="skip the check that stops runs where the customer column is not really a customer id")
     a = ap.parse_args(argv)
 
     over = dict(kv.split("=", 1) for kv in a.col)
@@ -76,6 +80,21 @@ def main(argv=None):
     with open(a.source, newline="", encoding="utf-8-sig") as fh:
         rd = csv.reader(fh)
         header = next(rd)
+        if a.inspect:
+            first, seen = None, [set() for _ in header]
+            for n, row in enumerate(rd):
+                if n >= 200000:
+                    break
+                first = first or row
+                for i, v in enumerate(row[:len(header)]):
+                    if len(seen[i]) < 100001:
+                        seen[i].add(v)
+            print(f"{'#':>3} {'column':32} {'distinct (first 200k rows)':>27}  example")
+            for i, h in enumerate(header):
+                d = len(seen[i])
+                print(f"{i:>3} {h:32} {('>100000' if d > 100000 else d):>27}  {first[i] if first else ''}")
+            print("\nA customer id column should have many distinct values (thousands or more), not a handful.")
+            return
         by_norm = {norm(h): h for h in header}
         pick = {}
         for key, names in ALIASES.items():
@@ -124,6 +143,12 @@ def main(argv=None):
                 continue
             orders[oid] = (row[idx["customer_id"]].strip(), when, rev, cogs, st)
 
+    n_cust = len({v[0] for v in orders.values()})
+    if not a.allow_few_customers and orders and (n_cust < 50 or n_cust / len(orders) < 0.005):
+        sys.exit(f"Stopping: {len(orders)} orders but only {n_cust} distinct values in the customer column "
+                 f"({pick['customer_id']!r}). That is not a customer id, and cohort/CAC results would be meaningless.\n"
+                 "Run with --inspect to see every column, then pass --col customer_id=<real column>.\n"
+                 "If the file has no customer id at all, this tool cannot compute payback from it.")
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "orders.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
